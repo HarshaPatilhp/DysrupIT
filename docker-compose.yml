@@ -1,0 +1,51 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: toi-postgres
+    environment:
+      POSTGRES_DB: toi_db
+      POSTGRES_USER: toi_user
+      POSTGRES_PASSWORD: toi_password_change_me
+    volumes:
+      - toi_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toi_user -d toi_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: toi-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      DEBUG: "false"
+      SECRET_KEY: ${SECRET_KEY:-change-this-secret-key-for-production-32chars}
+      DATABASE_URL: postgresql+psycopg://toi_user:toi_password_change_me@postgres:5432/toi_db
+      STORAGE_ROOT: /app/data/storage
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+      OSINT_ALLOW_LIVE_QUERIES: ${OSINT_ALLOW_LIVE_QUERIES:-false}
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    volumes:
+      - toi_storage:/app/data/storage
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: toi-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  toi_pg_data:
+  toi_storage:
