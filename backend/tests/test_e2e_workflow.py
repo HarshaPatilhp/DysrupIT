@@ -66,18 +66,20 @@ def test_complete_11_step_demonstration_workflow(client):
     event_types = {e["event_type"] for e in coc_res.json()}
     assert {"REGISTERED", "INTEGRITY_VERIFIED", "EXAMINED"}.issubset(event_types)
 
-    # Step 7 & 8: Create OSINT research task & retrieve curated demonstration results
+    # Step 7 & 8: Record a real manual OSINT finding (live outbound queries disabled in offline test suite)
     osint_res = client.post(
-        "/api/osint/tasks",
+        "/api/osint/findings/manual",
         json={
             "investigation_id": case_id,
-            "query": "meridian-pay-billing.example",
-            "source_keys": ["demo_curated"],
+            "source_name": "Public Domain Registry",
+            "source_url": "https://example.org/rdap/meridian-pay-billing",
+            "title": "Public Registry Observation",
+            "retrieved_info": "Manual public record referencing meridian-pay-billing.example and 203.0.113.45.",
         },
         headers=inv_hdrs,
     )
     assert osint_res.status_code == 201
-    finding_id = osint_res.json()["findings"][0]["id"]
+    finding_id = osint_res.json()["id"]
 
     # Step 9: Associate finding with evidence & verify
     link_res = client.post(

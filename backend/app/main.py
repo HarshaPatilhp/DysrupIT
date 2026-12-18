@@ -29,12 +29,11 @@ async def lifespan(app: FastAPI):
     settings.resolved_storage_root.mkdir(parents=True, exist_ok=True)
     # Ensure schema exists if launched directly; migrations are managed via Alembic
     Base.metadata.create_all(bind=engine)
-    if settings.SEED_DEMO_DATA:
-        db = SessionLocal()
-        try:
-            seed_database(db)
-        finally:
-            db.close()
+    db = SessionLocal()
+    try:
+        seed_database(db)
+    finally:
+        db.close()
     yield
 
 

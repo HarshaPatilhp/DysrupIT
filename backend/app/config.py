@@ -30,12 +30,12 @@ class Settings(BaseSettings):
     MAX_EVIDENCE_UPLOAD_MB: int = 50
     ALLOWED_EVIDENCE_EXTENSIONS: str = ".pdf,.txt,.csv,.json,.png,.jpg,.jpeg,.mp4,.avi,.mov"
 
-    OSINT_ALLOW_LIVE_QUERIES: bool = False
-    OSINT_HTTP_TIMEOUT_SECONDS: int = 10
+    OSINT_ALLOW_LIVE_QUERIES: bool = True
+    OSINT_HTTP_TIMEOUT_SECONDS: int = 12
     SERPAPI_API_KEY: str = ""
     BING_SEARCH_API_KEY: str = ""
 
-    SEED_DEMO_DATA: bool = True
+    SEED_DEMO_DATA: bool = False
 
     @property
     def cors_origins_list(self) -> List[str]:

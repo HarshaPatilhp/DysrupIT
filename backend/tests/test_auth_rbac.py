@@ -43,12 +43,37 @@ def test_rbac_enforcement_across_roles(client):
     assert client.get("/api/audit-logs", headers=viewer_hdrs).status_code == 403
     assert client.get("/api/audit-logs", headers=admin_hdrs).status_code == 200
 
-    # Viewer can see TOI-2026-0001 (assigned) but NOT TOI-2026-0002 (unassigned)
+    # Create two investigations: assign viewer ONLY to case1, NOT case2
+    case1 = client.post(
+        "/api/investigations",
+        json={"title": "RBAC Assigned Case", "description": "Viewer assigned here"},
+        headers=inv_hdrs,
+    ).json()
+    case2 = client.post(
+        "/api/investigations",
+        json={"title": "RBAC Restricted Case", "description": "Viewer NOT assigned here"},
+        headers=admin_hdrs,
+    ).json()
+    directory = client.get("/api/users/directory", headers=admin_hdrs).json()
+    viewer_id = next(u["id"] for u in directory if u["username"] == "viewer")
+    client.post(
+        f"/api/investigations/{case1['id']}/assignments",
+        json={"user_id": viewer_id, "assignment_role": "Compliance Auditor"},
+        headers=inv_hdrs,
+    )
+    client.post(
+        "/api/evidence",
+        data={"investigation_id": str(case1["id"]), "category": "Log / Text", "description": "RBAC test file", "source_info": "Test"},
+        files={"file": ("rbac_test.txt", b"RBAC sample log line", "text/plain")},
+        headers=inv_hdrs,
+    )
+
+    # Viewer can see case1 (assigned) but NOT case2 (unassigned)
     viewer_invs = client.get("/api/investigations", headers=viewer_hdrs)
     assert viewer_invs.status_code == 200
     codes = {i["investigation_code"] for i in viewer_invs.json()}
-    assert "TOI-2026-0001" in codes
-    assert "TOI-2026-0002" not in codes
+    assert case1["investigation_code"] in codes
+    assert case2["investigation_code"] not in codes
 
     # Viewer cannot create investigation or write notes or download raw evidence
     create_denied = client.post(
@@ -59,9 +84,7 @@ def test_rbac_enforcement_across_roles(client):
     assert create_denied.status_code == 403
 
     # Restricted investigation direct fetch returns 403 for viewer
-    all_admin_invs = client.get("/api/investigations", headers=admin_hdrs).json()
-    restricted = next(i for i in all_admin_invs if i["investigation_code"] == "TOI-2026-0002")
-    assert client.get(f"/api/investigations/{restricted['id']}", headers=viewer_hdrs).status_code == 403
+    assert client.get(f"/api/investigations/{case2['id']}", headers=viewer_hdrs).status_code == 403
 
     # Viewer raw evidence download blocked by policy
     ev_list = client.get("/api/evidence", headers=viewer_hdrs).json()

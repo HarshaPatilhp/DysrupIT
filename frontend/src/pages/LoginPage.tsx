@@ -56,8 +56,8 @@ export function LoginPage() {
           </div>
 
           <div className="mt-8 space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
-              Synthetic PoC Demo Accounts (Click to Populate)
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+              Configured Local Accounts (Click to Populate)
             </div>
             <div className="grid grid-cols-1 gap-1.5">
               {DEMO_ACCOUNTS.map((acc) => (

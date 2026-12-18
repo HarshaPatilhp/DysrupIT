@@ -21,7 +21,7 @@ class OSINTSourceOut(BaseModel):
 class OSINTTaskCreate(BaseModel):
     investigation_id: int
     query: str = Field(..., min_length=2, max_length=512)
-    source_keys: list[str] = Field(default_factory=lambda: ["demo_curated"])
+    source_keys: list[str] = Field(default_factory=lambda: ["live_public_web"])
     notes: str = Field(default="", max_length=2000)
 
 

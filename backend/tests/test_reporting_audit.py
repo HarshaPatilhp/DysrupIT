@@ -5,8 +5,29 @@ def test_report_generation_pdf_and_csv_and_audit_logs(client):
     inv_hdrs = auth_headers(client, "investigator", "Investigator!2026")
     admin_hdrs = auth_headers(client, "admin", "AdminPass!2026")
 
-    invs = client.get("/api/investigations", headers=inv_hdrs).json()
-    case_id = next(i["id"] for i in invs if i["investigation_code"] == "TOI-2026-0001")
+    case = client.post(
+        "/api/investigations",
+        json={"title": "Reporting Audit Case", "description": "Test PDF and CSV report generation"},
+        headers=inv_hdrs,
+    ).json()
+    case_id = case["id"]
+    client.post(
+        "/api/evidence",
+        data={"investigation_id": str(case_id), "category": "Log / Text", "description": "Report log", "source_info": "Test"},
+        files={"file": ("report_log.txt", b"2026-12-10T12:00:00Z Report test entry", "text/plain")},
+        headers=inv_hdrs,
+    )
+    client.post(
+        "/api/osint/findings/manual",
+        json={
+            "investigation_id": case_id,
+            "source_name": "Public Notice",
+            "source_url": "https://example.org/notice",
+            "title": "Report OSINT Entry",
+            "retrieved_info": "Manual public notice for report.",
+        },
+        headers=inv_hdrs,
+    )
 
     pdf_rpt = client.post(
         "/api/reports",

@@ -25,7 +25,7 @@ export function OsintResearchPage() {
   const [invId, setInvId] = useState('')
   const [query, setQuery] = useState('')
   const [notes, setNotes] = useState('')
-  const [selectedSources, setSelectedSources] = useState<string[]>(['demo_curated'])
+  const [selectedSources, setSelectedSources] = useState<string[]>(['live_public_web'])
   const [running, setRunning] = useState(false)
   const [lastResults, setLastResults] = useState<{
     findings: OSINTFindingOut[]
@@ -44,6 +44,12 @@ export function OsintResearchPage() {
       setDashboard(dash)
       setSources(srcs)
       setInvestigations(invs)
+      const enabledKeys = srcs.filter((s) => s.is_enabled).map((s) => s.source_key)
+      if (enabledKeys.length > 0) {
+        setSelectedSources((prev) =>
+          prev.some((k) => enabledKeys.includes(k)) ? prev : [enabledKeys[0]]
+        )
+      }
       if (!invId && invs.length > 0) setInvId(String(invs[0].id))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load OSINT workspace.')
@@ -187,7 +193,7 @@ export function OsintResearchPage() {
 
           <div>
             <div className="text-xs font-medium mb-2">
-              Configured Information Sources (Mock/Demo datasets never masquerade as live API responses)
+              Configured Public Information Providers (Unconfigured providers do not fabricate results)
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {sources.map((src) => {

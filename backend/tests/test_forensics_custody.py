@@ -28,8 +28,12 @@ def _make_png_bytes() -> bytes:
 
 def test_file_validation_rejects_malicious_or_invalid_payloads(client):
     inv_hdrs = auth_headers(client, "investigator", "Investigator!2026")
-    invs = client.get("/api/investigations", headers=inv_hdrs).json()
-    case_id = next(i["id"] for i in invs if i["investigation_code"] == "TOI-2026-0001")
+    case = client.post(
+        "/api/investigations",
+        json={"title": "Forensic Validation Case", "description": "Test file validation"},
+        headers=inv_hdrs,
+    ).json()
+    case_id = case["id"]
 
     # Disallowed extension (.exe)
     bad_ext = client.post(
@@ -105,8 +109,19 @@ def test_file_validation_rejects_malicious_or_invalid_payloads(client):
 def test_evidence_upload_sha256_examination_and_custody_flow(client, test_env):
     inv_hdrs = auth_headers(client, "investigator", "Investigator!2026")
     analyst_hdrs = auth_headers(client, "analyst", "Analyst!2026")
-    invs = client.get("/api/investigations", headers=inv_hdrs).json()
-    case_id = next(i["id"] for i in invs if i["investigation_code"] == "TOI-2026-0001")
+    case = client.post(
+        "/api/investigations",
+        json={"title": "Forensic Custody Case", "description": "Test SHA-256 and custody"},
+        headers=inv_hdrs,
+    ).json()
+    case_id = case["id"]
+    directory = client.get("/api/users/directory", headers=inv_hdrs).json()
+    analyst_id = next(u["id"] for u in directory if u["username"] == "analyst")
+    client.post(
+        f"/api/investigations/{case_id}/assignments",
+        json={"user_id": analyst_id, "assignment_role": "Forensic Analyst"},
+        headers=inv_hdrs,
+    )
 
     pdf_bytes = _make_pdf_bytes()
     expected_sha = hashlib.sha256(pdf_bytes).hexdigest()

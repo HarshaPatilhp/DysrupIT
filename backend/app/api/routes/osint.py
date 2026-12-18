@@ -119,6 +119,39 @@ def list_sources(
     return out
 
 
+@router.get("/providers/status")
+def get_providers_status(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Return real operational status, credential configuration, and availability of each OSINT provider."""
+    live_enabled = _live_queries_enabled(db)
+    sources = db.scalars(select(OSINTSource).order_by(OSINTSource.id.asc())).all()
+    items = []
+    for s in sources:
+        if s.requires_api_key and not s.is_configured:
+            status_label = "Requires configuration"
+        elif s.is_live_provider and not live_enabled:
+            status_label = "Disabled by policy"
+        elif s.is_enabled:
+            status_label = "Ready"
+        else:
+            status_label = "Unavailable"
+        items.append(
+            {
+                "source_key": s.source_key,
+                "name": s.name,
+                "source_type": s.source_type,
+                "requires_api_key": s.requires_api_key,
+                "is_configured": s.is_configured,
+                "is_enabled": s.is_enabled and (not s.is_live_provider or live_enabled),
+                "status": status_label,
+                "base_url": s.base_url,
+            }
+        )
+    return {"live_queries_enabled": live_enabled, "providers": items}
+
+
 @router.get("/tasks", response_model=list[OSINTTaskOut])
 def list_tasks(
     investigation_id: Optional[int] = Query(None),
@@ -164,7 +197,7 @@ def create_and_run_osint_task(
         query=payload.query.strip(),
         selected_sources=list(sources_map.keys()),
         status="Running",
-        execution_mode="DEMONSTRATION",
+        execution_mode="LIVE_PUBLIC_API",
         result_count=0,
         notes=payload.notes.strip(),
         created_by_id=current_user.id,
@@ -227,15 +260,18 @@ def create_and_run_osint_task(
             db.flush()
             created_findings.append(fnd)
 
-    if used_live and used_demo:
-        task.execution_mode = "MIXED_LIVE_AND_DEMO"
-    elif used_live:
+    if used_live:
         task.execution_mode = "LIVE_PUBLIC_API"
     else:
-        task.execution_mode = "DEMONSTRATION"
+        task.execution_mode = "NO_RESULTS_OR_UNAVAILABLE"
 
     task.result_count = len(created_findings)
-    task.status = "Completed with Warnings" if warnings else "Completed"
+    if warnings and not created_findings:
+        task.status = "Failed / No Results"
+    elif warnings:
+        task.status = "Completed with Warnings"
+    else:
+        task.status = "Completed"
     task.completed_at = datetime.now(timezone.utc)
     if warnings:
         task.notes = (task.notes + "\n" if task.notes else "") + "Warnings: " + " | ".join(warnings)

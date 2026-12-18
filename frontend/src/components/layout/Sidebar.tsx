@@ -153,7 +153,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         </nav>
 
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400">
-          <div className="font-medium text-slate-700 dark:text-slate-300">PoC Security Mode</div>
+          <div className="font-medium text-slate-700 dark:text-slate-300">Operational Security</div>
           <div>SHA-256 Originals Immutable</div>
         </div>
       </aside>

@@ -32,7 +32,6 @@ export function InvestigationsPage() {
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'>('MEDIUM')
   const [leadId, setLeadId] = useState<string>('')
   const [summary, setSummary] = useState('')
-  const [isSynthetic, setIsSynthetic] = useState(true)
   const [creating, setCreating] = useState(false)
   const [formErr, setFormErr] = useState<string | null>(null)
 
@@ -74,7 +73,7 @@ export function InvestigationsPage() {
         status: 'New',
         lead_investigator_id: leadId ? Number(leadId) : undefined,
         summary,
-        is_synthetic: isSynthetic,
+        is_synthetic: false,
       })
       setCreateOpen(false)
       navigate(`/investigations/${created.id}`)
@@ -299,14 +298,6 @@ export function InvestigationsPage() {
               className="w-full px-3 py-2 rounded-md border border-slate-300 dark:border-slate-700 bg-transparent text-sm"
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-            <input
-              type="checkbox"
-              checked={isSynthetic}
-              onChange={(e) => setIsSynthetic(e.target.checked)}
-            />
-            Label as synthetic demonstration investigation
-          </label>
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"

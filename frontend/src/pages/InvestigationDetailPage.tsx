@@ -84,7 +84,7 @@ export function InvestigationDetailPage() {
   const [evRemarks, setEvRemarks] = useState('')
 
   const [osintQuery, setOsintQuery] = useState('')
-  const [selectedSources, setSelectedSources] = useState<string[]>(['demo_curated'])
+  const [selectedSources, setSelectedSources] = useState<string[]>(['live_public_web'])
 
   const [noteType, setNoteType] = useState<'GENERAL' | 'ANALYTICAL' | 'CONCLUSION' | 'VERIFICATION'>('GENERAL')
   const [noteContent, setNoteContent] = useState('')
@@ -107,6 +107,12 @@ export function InvestigationDetailPage() {
       setWorkspace(ws)
       setDirectory(dir)
       setOsintSources(srcs)
+      const enabledKeys = srcs.filter((s) => s.is_enabled).map((s) => s.source_key)
+      if (enabledKeys.length > 0) {
+        setSelectedSources((prev) =>
+          prev.some((k) => enabledKeys.includes(k)) ? prev : [enabledKeys[0]]
+        )
+      }
       setEntities(ents)
       setRelationships(rels)
       setGraph(gph)
