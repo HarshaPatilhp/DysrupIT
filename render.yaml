@@ -2,8 +2,10 @@ services:
   - type: web
     name: toi-backend
     runtime: docker
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
+    healthCheckPath: /api/health
     envVars:
       - key: APP_ENV
         value: production
@@ -16,6 +18,6 @@ services:
       - key: SEED_DEMO_DATA
         value: "false"
       - key: CORS_ORIGINS
-        sync: false
+        value: https://toidysrupit.netlify.app
       - key: DATABASE_URL
-        sync: false
+        value: sqlite:///./data/toi.db

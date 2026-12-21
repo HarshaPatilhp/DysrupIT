@@ -62,7 +62,15 @@ class Settings(BaseSettings):
 
     @property
     def resolved_database_url(self) -> str:
-        url = self.DATABASE_URL
+        url = (self.DATABASE_URL or "").strip()
+        if not url:
+            abs_path = (BACKEND_DIR / "data" / "toi.db").resolve()
+            abs_path.parent.mkdir(parents=True, exist_ok=True)
+            return f"sqlite:///{abs_path.as_posix()}"
+        if url.startswith("postgres://"):
+            return "postgresql+psycopg://" + url[len("postgres://"):]
+        if url.startswith("postgresql://"):
+            return "postgresql+psycopg://" + url[len("postgresql://"):]
         if url.startswith("sqlite:///./"):
             rel = url.replace("sqlite:///./", "", 1)
             abs_path = (BACKEND_DIR / rel).resolve()
