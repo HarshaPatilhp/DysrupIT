@@ -33,15 +33,25 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json')
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  })
+  let res: Response
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    })
+  } catch {
+    throw new ApiError(
+      0,
+      `Cannot reach the TOI backend at ${API_BASE || window.location.origin}. Check that the API server is running and CORS allows this site.`
+    )
+  }
 
   if (!res.ok) {
     let message = `Request failed with HTTP ${res.status}`
+    let gotApiJson = false
     try {
       const data = await res.json()
+      gotApiJson = true
       if (typeof data?.detail === 'string') {
         message = data.detail
       } else if (Array.isArray(data?.detail)) {
@@ -49,6 +59,13 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       }
     } catch {
       // ignore json parse failure
+    }
+    // A non-JSON 404/405 on an /api path means no FastAPI backend answered (e.g. static-only hosting).
+    if (!gotApiJson && (res.status === 404 || res.status === 405) && path.startsWith('/api/')) {
+      message =
+        `TOI backend API not found at ${API_BASE || window.location.origin}/api. ` +
+        'This site is serving only the frontend. Deploy the FastAPI backend and set TOI_BACKEND_URL ' +
+        '(Netlify proxy) or VITE_API_BASE_URL, then redeploy.'
     }
     if (res.status === 401 && path !== '/api/auth/login') {
       setStoredToken(null)

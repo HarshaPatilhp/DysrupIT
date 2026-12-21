@@ -1,13 +1,11 @@
 [build]
   base = "frontend"
-  command = "npm run build"
+  command = "npm run build && node scripts/write-redirects.mjs"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "22"
 
-# React Router SPA fallback so direct route refreshes do not 404
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# Redirect rules are generated at build time into dist/_redirects by scripts/write-redirects.mjs:
+#   /api/*  ->  $TOI_BACKEND_URL/api/:splat  (proxy, only when TOI_BACKEND_URL is set)
+#   /*      ->  /index.html                  (React Router SPA fallback)
