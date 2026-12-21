@@ -5,6 +5,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  TOI_BACKEND_URL = "https://toi-backend-h4gz.onrender.com"
 
 # Redirect rules are generated at build time into dist/_redirects by scripts/write-redirects.mjs:
 #   /api/*  ->  $TOI_BACKEND_URL/api/:splat  (proxy, only when TOI_BACKEND_URL is set)
