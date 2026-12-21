@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Eye, FileText, Film, Image as ImageIcon, ShieldCheck } from 'lucide-react'
-import { api, getStoredToken } from '../../api/client'
+import { API_BASE, api, getStoredToken } from '../../api/client'
 import { useAuth } from '../../context/AuthContext'
 import type { EvidenceOut } from '../../types'
 import { Badge } from '../common/Badge'
@@ -85,7 +85,7 @@ export function ForensicLensPanel({
 
   const previewArtifact = async (artifactId: number) => {
     const token = getStoredToken()
-    const res = await fetch(`/api/forensics/artifacts/${artifactId}/download`, {
+    const res = await fetch(`${API_BASE}/api/forensics/artifacts/${artifactId}/download`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
     if (res.ok) {
