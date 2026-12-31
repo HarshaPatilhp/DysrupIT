@@ -33,17 +33,29 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('Content-Type', 'application/json')
   }
 
-  let res: Response
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      ...options,
-      headers,
-    })
-  } catch {
-    throw new ApiError(
-      0,
-      `Cannot reach the TOI backend at ${API_BASE || window.location.origin}. Check that the API server is running and CORS allows this site.`
-    )
+  const maxAttempts = 3
+  let res!: Response
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      res = await fetch(`${API_BASE}${path}`, {
+        ...options,
+        headers,
+      })
+    } catch {
+      if (attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, attempt * 3000))
+        continue
+      }
+      throw new ApiError(
+        0,
+        `Cannot reach the TOI backend at ${API_BASE || window.location.origin}. Check that the API server is running and CORS allows this site.`
+      )
+    }
+    if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < maxAttempts) {
+      await new Promise((r) => setTimeout(r, attempt * 3000))
+      continue
+    }
+    break
   }
 
   if (!res.ok) {
@@ -59,6 +71,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
       }
     } catch {
       // ignore json parse failure
+    }
+    if (!gotApiJson && (res.status === 502 || res.status === 503 || res.status === 504)) {
+      message =
+        `The TOI backend server is waking up or timed out (HTTP ${res.status}). ` +
+        'Please wait a few seconds and try again.'
     }
     // A non-JSON 404/405 on an /api path means no FastAPI backend answered (e.g. static-only hosting).
     if (!gotApiJson && (res.status === 404 || res.status === 405) && path.startsWith('/api/')) {

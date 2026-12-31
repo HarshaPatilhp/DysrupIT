@@ -1,6 +1,7 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertCircle, Lock, Shield, UserCheck } from 'lucide-react'
+import { API_BASE } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 
 const DEMO_ACCOUNTS = [
@@ -17,6 +18,11 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  // Warm up sleeping Render free-tier backend as soon as the login screen opens
+  useEffect(() => {
+    fetch(`${API_BASE}/api/health`).catch(() => {})
+  }, [])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
